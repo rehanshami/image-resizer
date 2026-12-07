@@ -78,8 +78,8 @@ export default function PhotoEditor({ imageUrl }: { imageUrl: string }) {
       setFrameConfig({
         id: "custom",
         name: "Custom Workspace",
-        width: 1000,
-        height: 1000,
+        width: 1200,
+        height: 1200,
         padding: 40,
         borderRadius: 12,
       });
@@ -95,6 +95,19 @@ export default function PhotoEditor({ imageUrl }: { imageUrl: string }) {
   ) => {
     setFrameConfig((prev) => {
       const updated = { ...prev, [key]: value };
+      if (key === "width" || key === "height") {
+        const padding =
+          typeof updated.padding === "number"
+            ? updated.padding * 2
+            : key === "width"
+              ? updated.padding.left + updated.padding.right
+              : updated.padding.top + updated.padding.bottom;
+        updated[key] = Math.min(10000, Math.max(padding + 1, Math.round(value)));
+        updated.borderRadius = Math.min(
+          updated.borderRadius,
+          Math.min(updated.width, updated.height) / 2,
+        );
+      }
       if (key === "padding") {
         const maxPadding = Math.min(updated.width, updated.height) / 2 - 10;
         updated.padding = Math.min(value, maxPadding);

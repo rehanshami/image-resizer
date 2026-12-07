@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import styled from "styled-components";
 import { Slider } from "@/components/common/Slider";
 import { Button } from "@/components/common/Button";
@@ -124,6 +125,16 @@ const Label = styled.label`
   color: ${({ theme }) => theme.colors.text.secondary};
 `;
 
+const DimensionInput = styled.input`
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
+  border-radius: 6px;
+  background: ${({ theme }) => theme.colors.surface.elevated};
+  color: ${({ theme }) => theme.colors.text.primary};
+  font: inherit;
+`;
+
 export default function EditorSidebar({
   zoom,
   onZoomChange,
@@ -138,10 +149,56 @@ export default function EditorSidebar({
   onResetView,
   isReadyToDownload,
 }: EditorSidebarProps) {
+  const [widthDraft, setWidthDraft] = useState(String(frameConfig.width));
+  const [heightDraft, setHeightDraft] = useState(String(frameConfig.height));
   const isAsymmetric = typeof frameConfig.padding !== "number";
   const displayPadding = isAsymmetric
     ? "asymmetric"
     : `${frameConfig.padding}px`;
+  const minWidth =
+    typeof frameConfig.padding === "number"
+      ? frameConfig.padding * 2 + 1
+      : frameConfig.padding.left + frameConfig.padding.right + 1;
+  const minHeight =
+    typeof frameConfig.padding === "number"
+      ? frameConfig.padding * 2 + 1
+      : frameConfig.padding.top + frameConfig.padding.bottom + 1;
+
+  const commitDimension = (
+    key: "width" | "height",
+    draft: string,
+    minimum: number,
+    setDraft: (value: string) => void,
+  ) => {
+    const parsed = Number(draft);
+    const dimension = Math.min(
+      10000,
+      Math.max(minimum, Number.isFinite(parsed) ? Math.round(parsed) : minimum),
+    );
+    setDraft(String(dimension));
+    onCustomModifier(key, dimension);
+  };
+
+  const updateDimension = (
+    key: "width" | "height",
+    draft: string,
+    minimum: number,
+    setDraft: (value: string) => void,
+  ) => {
+    setDraft(draft);
+    const dimension = Number(draft);
+    if (draft && Number.isFinite(dimension) && dimension >= minimum) {
+      onCustomModifier(key, Math.min(10000, Math.round(dimension)));
+    }
+  };
+
+  const handlePresetSelection = (preset: FramePreset) => {
+    if (preset === "custom") {
+      setWidthDraft("1200");
+      setHeightDraft("1200");
+    }
+    onPresetChange(preset);
+  };
 
   return (
     <SidebarContainer>
@@ -150,34 +207,84 @@ export default function EditorSidebar({
         <PresetGrid>
           <PresetCard
             $active={frameConfig.id === "option1"}
-            onClick={() => onPresetChange("option1")}
+            onClick={() => handlePresetSelection("option1")}
           >
             <PresetAspect $ratio={618 / 420} />
             <Label>618 × 420</Label>
           </PresetCard>
           <PresetCard
             $active={frameConfig.id === "option2"}
-            onClick={() => onPresetChange("option2")}
+            onClick={() => handlePresetSelection("option2")}
           >
             <PresetAspect $ratio={1200 / 800} />
             <Label>1200 × 800</Label>
           </PresetCard>
           <PresetCard
             $active={frameConfig.id === "option3"}
-            onClick={() => onPresetChange("option3")}
+            onClick={() => handlePresetSelection("option3")}
           >
             <PresetAspect $ratio={1500 / 600} />
             <Label>1500 × 600</Label>
           </PresetCard>
           <PresetCard
             $active={frameConfig.id === "custom"}
-            onClick={() => onPresetChange("custom")}
+            onClick={() => handlePresetSelection("custom")}
           >
             <PresetAspect $ratio={1} />
             <Label>Custom</Label>
           </PresetCard>
         </PresetGrid>
       </Section>
+
+      {frameConfig.id === "custom" && (
+        <Section>
+          <SectionTitle>Custom dimensions</SectionTitle>
+          <FieldGroup>
+            <Label htmlFor="custom-width">Width (px)</Label>
+            <DimensionInput
+              id="custom-width"
+              type="number"
+              min={minWidth}
+              max={10000}
+              step={1}
+              value={widthDraft}
+              onChange={(event) =>
+                updateDimension(
+                  "width",
+                  event.target.value,
+                  minWidth,
+                  setWidthDraft,
+                )
+              }
+              onBlur={() =>
+                commitDimension("width", widthDraft, minWidth, setWidthDraft)
+              }
+            />
+          </FieldGroup>
+          <FieldGroup>
+            <Label htmlFor="custom-height">Height (px)</Label>
+            <DimensionInput
+              id="custom-height"
+              type="number"
+              min={minHeight}
+              max={10000}
+              step={1}
+              value={heightDraft}
+              onChange={(event) =>
+                updateDimension(
+                  "height",
+                  event.target.value,
+                  minHeight,
+                  setHeightDraft,
+                )
+              }
+              onBlur={() =>
+                commitDimension("height", heightDraft, minHeight, setHeightDraft)
+              }
+            />
+          </FieldGroup>
+        </Section>
+      )}
 
       <Section>
         <SectionTitle>Image alignment</SectionTitle>
