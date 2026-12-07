@@ -102,7 +102,10 @@ export default function PhotoEditor({ imageUrl }: { imageUrl: string }) {
             : key === "width"
               ? updated.padding.left + updated.padding.right
               : updated.padding.top + updated.padding.bottom;
-        updated[key] = Math.min(10000, Math.max(padding + 1, Math.round(value)));
+        updated[key] = Math.min(
+          10000,
+          Math.max(padding + 1, Math.round(value)),
+        );
         updated.borderRadius = Math.min(
           updated.borderRadius,
           Math.min(updated.width, updated.height) / 2,

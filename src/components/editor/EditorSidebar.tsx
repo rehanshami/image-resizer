@@ -279,7 +279,12 @@ export default function EditorSidebar({
                 )
               }
               onBlur={() =>
-                commitDimension("height", heightDraft, minHeight, setHeightDraft)
+                commitDimension(
+                  "height",
+                  heightDraft,
+                  minHeight,
+                  setHeightDraft,
+                )
               }
             />
           </FieldGroup>
